@@ -1,1 +1,1 @@
-# Business logic services (YouTube transcript & Gemini summarization)
+"""Business logic services for ClipBrief."""
