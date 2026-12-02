@@ -1,0 +1,243 @@
+@import "tailwindcss";
+
+:root {
+  /* Dealt palette: lunar-grey-bronze (near-black ground, warm bronze accent) */
+  --p-bg: #111111;
+  --p-surface: #1c1c1c;
+  --p-surface-2: #242424;
+  --p-ink: #f2f2f2;
+  --p-muted: #8f8f8f;
+  --p-accent: #a08672;
+  --p-accent-hover: #b29986;
+  --p-accent-ink: #111111;
+  --p-line: rgba(242, 242, 242, 0.11);
+  --p-line-strong: rgba(242, 242, 242, 0.2);
+  --p-highlight: rgba(255, 255, 255, 0.06);
+
+  /* Lit panel grounds (sand / sky / sage) for UI showcase contrast */
+  --ground-sand-bg: #d9ccb7;
+  --ground-sand-surface: #e9e0d2;
+  --ground-sand-ink: #2a2622;
+  --ground-sky-bg: #c6d3df;
+  --ground-sage-bg: #cdd6c6;
+
+  /* Typography: Outfit + DM Mono */
+  --font-display: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-text: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Motion tokens */
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background-color: var(--p-bg);
+    color: var(--p-ink);
+    font-family: var(--font-text);
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--p-bg);
+    color: var(--p-ink);
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  h4 {
+    font-family: var(--font-text);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--p-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgba(160, 134, 114, 0.32);
+    color: #f2f2f2;
+  }
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Taste-skill button micro-interactions (step up 1px on hover, sink 1px + .985 on press) */
+.btn-taste {
+  transition:
+    transform 150ms var(--ease-ui),
+    background-color 150ms var(--ease-ui),
+    border-color 150ms var(--ease-ui),
+    color 150ms var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-taste:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+.btn-taste:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 90ms;
+}
+
+/* Linked card micro-lift (2px lift + border step, no tilt) */
+.card-taste-link {
+  transition:
+    transform 180ms var(--ease-ui),
+    border-color 180ms var(--ease-ui),
+    background-color 180ms var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-taste-link:hover {
+    transform: translateY(-2px);
+    border-color: var(--p-line-strong);
+  }
+}
+
+/* Drawn underline for text links and nav items */
+.link-underline {
+  position: relative;
+}
+
+.link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 150ms var(--ease-ui);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link-underline:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Hero load-once entrance */
+@keyframes heroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-enter {
+  animation: heroEnter 680ms var(--ease-enter) both;
+}
+
+.hero-enter-delay-1 {
+  animation: heroEnter 620ms var(--ease-enter) 90ms both;
+}
+
+.hero-enter-delay-2 {
+  animation: heroEnter 620ms var(--ease-enter) 170ms both;
+}
+
+/* Dealt marquee-row moment */
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.marquee-paused .marquee-track,
+.marquee-wrap:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Shimmer skeleton for loading state */
+@keyframes skeletonSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-sweep {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 25%,
+    rgba(160, 134, 114, 0.14) 50%,
+    rgba(255, 255, 255, 0.03) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonSweep 1.6s infinite linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter,
+  .hero-enter-delay-1,
+  .hero-enter-delay-2,
+  .marquee-track,
+  .skeleton-sweep {
+    animation: none !important;
+  }
+
+  .btn-taste:hover:not(:disabled),
+  .btn-taste:active:not(:disabled),
+  .card-taste-link:hover {
+    transform: none !important;
+  }
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #111111;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2c2c2c;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3d3d3d;
+}
