@@ -3,6 +3,7 @@ import Navbar from "./components/Navbar";
 import LandingPage from "./pages/LandingPage";
 import DashboardPage from "./pages/DashboardPage";
 import SummaryResultsPage from "./pages/SummaryResultsPage";
+import FeedbackPage from "./pages/FeedbackPage";
 import {
   extractApiError,
   generateQuiz,
@@ -187,6 +188,10 @@ export default function App() {
             quizError={quizError}
             onDismissQuizError={() => setQuizError(null)}
           />
+        )}
+
+        {activePage === "feedback" && (
+          <FeedbackPage onNavigate={handleNavigation} />
         )}
       </main>
     </div>
