@@ -1,41 +1,26 @@
 """Service layer for generating MCQs from transcript content."""
 
-from app.ai.gemini_client import GeminiClient
-from app.core.config import get_settings
-from app.schemas.quiz import (
-    GenerateQuizRequest,
-    GenerateQuizResponse,
-    QuizQuestion,
-)
+from app.schemas.quiz import GenerateQuizRequest, GenerateQuizResponse
+from app.services.gemini_service import GeminiService
 
 
 def generate_quiz_from_transcript(
-    request: GenerateQuizRequest, ai_client: GeminiClient | None = None
+    request: GenerateQuizRequest,
+    gemini_service: GeminiService | None = None,
 ) -> GenerateQuizResponse:
-    """Generate validated MCQs from the provided transcript text."""
-    settings = get_settings()
-    bounded_transcript = request.transcript[: settings.max_transcript_chars]
-
-    client = ai_client or GeminiClient()
-    ai_output = client.generate_quiz(
-        transcript_text=bounded_transcript,
+    """Generate validated MCQs from transcript text (with chunking for long inputs)."""
+    ai_service = gemini_service or GeminiService()
+    result = ai_service.generate_quiz(
+        transcript_text=request.transcript,
         language=request.language,  # type: ignore[arg-type]
         num_questions=request.num_questions,
     )
 
-    questions = [
-        QuizQuestion(
-            id=f"q-{idx}",
-            question=item.question,
-            options=item.options,
-            correct_index=item.correct_index,
-            explanation=item.explanation,
-        )
-        for idx, item in enumerate(ai_output.questions, start=1)
-    ]
-
     return GenerateQuizResponse(
         language=request.language,  # type: ignore[arg-type]
-        total_questions=len(questions),
-        questions=questions,
+        model_used=result.model_used,
+        was_chunked=result.was_chunked,
+        chunk_count=result.chunk_count,
+        total_questions=len(result.questions),
+        questions=result.questions,
     )

@@ -1,8 +1,12 @@
 """Schemas for MCQ quiz generation requests and responses."""
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.schemas.summarize import SupportedLanguage, normalize_language
+from app.schemas.summarize import (
+    QuizQuestion,
+    SupportedLanguage,
+    normalize_language,
+)
 
 
 class GenerateQuizRequest(BaseModel):
@@ -11,7 +15,7 @@ class GenerateQuizRequest(BaseModel):
     transcript: str = Field(
         ...,
         min_length=50,
-        max_length=50000,
+        max_length=500000,
         description="Transcript text used to generate multiple-choice questions",
     )
     language: str = Field(
@@ -19,7 +23,7 @@ class GenerateQuizRequest(BaseModel):
         description="Output language for quiz questions: 'en' (English) or 'ta' (Tamil)",
     )
     num_questions: int = Field(
-        default=4,
+        default=5,
         ge=1,
         le=10,
         description="Number of MCQ questions to generate (1 to 10)",
@@ -41,19 +45,18 @@ class GenerateQuizRequest(BaseModel):
         return normalize_language(value)
 
 
-class QuizQuestion(BaseModel):
-    """Single multiple-choice question with answer index and explanation."""
-
-    id: str
-    question: str
-    options: list[str] = Field(..., min_length=4, max_length=4)
-    correct_index: int = Field(..., ge=0, le=3)
-    explanation: str
-
-
 class GenerateQuizResponse(BaseModel):
     """Response payload for POST /api/generate-quiz."""
 
     language: SupportedLanguage
+    model_used: str
+    was_chunked: bool = False
+    chunk_count: int = 1
     total_questions: int
     questions: list[QuizQuestion]
+
+    @model_validator(mode="after")
+    def verify_count(self) -> "GenerateQuizResponse":
+        if self.total_questions != len(self.questions):
+            raise ValueError("total_questions must match number of questions.")
+        return self

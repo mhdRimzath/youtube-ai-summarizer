@@ -134,6 +134,34 @@ class MissingApiKeyError(AppError):
         )
 
 
+class AIRateLimitError(AppError):
+    """Raised when Gemini API rate limit or quota is exceeded."""
+
+    def __init__(
+        self,
+        message: str = "Gemini API rate limit reached. Please retry in a moment.",
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            error_code="ai_rate_limited",
+        )
+
+
+class AIValidationError(AppError):
+    """Raised when Gemini returns output that fails validation checks."""
+
+    def __init__(
+        self,
+        message: str = "AI output failed validation checks and could not be returned.",
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            error_code="ai_invalid_response",
+        )
+
+
 class AIServiceError(AppError):
     """Raised when Gemini fails to generate or parse a valid response."""
 
@@ -144,6 +172,23 @@ class AIServiceError(AppError):
             message=message,
             status_code=status.HTTP_502_BAD_GATEWAY,
             error_code="ai_service_error",
+        )
+
+
+class AIServiceUnavailableError(AppError):
+    """Raised when Gemini is temporarily overloaded (503/504) after retries."""
+
+    def __init__(
+        self,
+        message: str = (
+            "Gemini is temporarily experiencing high demand. "
+            "Automatic retries did not clear the spike—please click Retry in a few seconds."
+        ),
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            error_code="ai_temporarily_unavailable",
         )
 
 

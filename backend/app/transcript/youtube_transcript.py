@@ -137,7 +137,7 @@ def _extract_caption_tracks(transcript_list) -> list[CaptionTrackInfo]:
 def _select_preferred_transcript(
     transcript_list, preferred_language: SupportedLanguage
 ):
-    """Prefer English or Tamil captions (manual before auto-generated), or translate if possible."""
+    """Prefer English or Tamil captions; otherwise translate or fall back to any available track."""
     tracks = list(transcript_list)
     if not tracks:
         raise TranscriptNotFoundError("No captions are available for this YouTube video.")
@@ -175,16 +175,18 @@ def _select_preferred_transcript(
         None,
     )
     if translatable_track is not None:
-        return translatable_track.translate(preferred_language), True
+        try:
+            return translatable_track.translate(preferred_language), True
+        except (NotTranslatable, TranslationLanguageNotAvailable):
+            pass
 
-    available_names = ", ".join(
-        f"{getattr(t, 'language', 'Unknown')} ({getattr(t, 'language_code', '?')})"
-        for t in tracks
+    # Fall back to any available caption track (manual before auto-generated)
+    # so Gemini can summarize non-English/Tamil videos into English and Tamil.
+    manual_any = next(
+        (track for track in tracks if not getattr(track, "is_generated", False)),
+        None,
     )
-    raise UnsupportedLanguageError(
-        f"Captions are only available in unsupported languages ({available_names}). "
-        "English or Tamil captions are required."
-    )
+    return (manual_any or tracks[0]), False
 
 
 def fetch_youtube_transcript(
