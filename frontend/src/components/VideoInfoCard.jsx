@@ -1,32 +1,64 @@
 import { useState } from "react";
 import {
   Clock,
-  Eye,
-  Calendar,
   ExternalLink,
   Copy,
   Check,
   Globe,
   Play,
 } from "lucide-react";
+import { getLanguageInfo } from "../utils/youtube";
 
-export default function VideoInfoCard({ video, onCopyMarkdown }) {
+export default function VideoInfoCard({ analysis }) {
   const [imgError, setImgError] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  if (!video) return null;
+  if (!analysis?.video) return null;
 
-  const thumbnailUrl = `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`;
+  const {
+    video,
+    summary,
+    key_points: keyPoints = [],
+    main_topics: mainTopics = [],
+    important_concepts: importantConcepts = [],
+  } = analysis;
 
-  const handleCopy = () => {
-    if (onCopyMarkdown) {
-      onCopyMarkdown();
-    } else {
-      const markdown = `# ${video.title}\n\n**Channel:** ${video.channel}\n**Duration:** ${video.duration}\n\n## TL;DR\n${video.summary.tldr}\n\n## Key Takeaways\n${video.keyPoints
-        .map((kp) => `- **[${kp.timestamp}] ${kp.title}**: ${kp.description}`)
-        .join("\n")}`;
-      navigator.clipboard?.writeText(markdown);
-    }
+  const outputLang = getLanguageInfo(video.output_language);
+  const thumbnailUrl =
+    video.thumbnail_url ||
+    `https://i.ytimg.com/vi/${video.video_id}/hqdefault.jpg`;
+
+  const handleCopyMarkdown = () => {
+    const markdown = [
+      `# YouTube Video Brief (${video.video_id})`,
+      `**Source:** ${video.url}`,
+      `**Duration:** ${video.duration} · **Captions:** ${video.transcript_language}`,
+      "",
+      "## Short English Summary",
+      summary?.short_english_summary || "",
+      "",
+      "## Detailed English Summary",
+      summary?.detailed_english_summary || "",
+      "",
+      "## Tamil Summary",
+      summary?.tamil_summary || "",
+      "",
+      "## Detailed Tamil Summary",
+      summary?.detailed_tamil_summary || "",
+      "",
+      "## Main Topics",
+      ...mainTopics.map((topic) => `- ${topic}`),
+      "",
+      "## Important Concepts",
+      ...importantConcepts.map((c) => `- **${c.name}**: ${c.explanation}`),
+      "",
+      "## Key Points",
+      ...keyPoints.map(
+        (kp) => `- **[${kp.timestamp}] ${kp.title}**: ${kp.description}`
+      ),
+    ].join("\n");
+
+    navigator.clipboard?.writeText(markdown);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -45,7 +77,7 @@ export default function VideoInfoCard({ video, onCopyMarkdown }) {
             {!imgError ? (
               <img
                 src={thumbnailUrl}
-                alt={video.title}
+                alt={`YouTube thumbnail for ${video.video_id}`}
                 onError={() => setImgError(true)}
                 className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
               />
@@ -55,7 +87,7 @@ export default function VideoInfoCard({ video, onCopyMarkdown }) {
                   <Play className="h-4 w-4 text-[#a08672]" />
                 </div>
                 <span className="mt-2.5 text-[13px] font-medium text-[#8f8f8f]">
-                  YouTube video preview
+                  YouTube video ({video.video_id})
                 </span>
               </div>
             )}
@@ -70,42 +102,30 @@ export default function VideoInfoCard({ video, onCopyMarkdown }) {
         <div className="flex flex-col justify-between gap-5 lg:col-span-8">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium">
-              <span className="rounded-[6px] border border-white/[0.12] bg-[#111111] px-2.5 py-1 text-[#f2f2f2]">
-                {video.category}
+              <span className="font-mono-tabular rounded-[6px] border border-white/[0.12] bg-[#111111] px-2.5 py-1 text-[#f2f2f2]">
+                ID: {video.video_id}
               </span>
-              {video.selectedLanguage && (
-                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#a08672]/35 bg-[#a08672]/10 px-2.5 py-1 text-[#e6d7cb]">
-                  <Globe className="h-3.5 w-3.5 text-[#a08672]" />
-                  {video.selectedLanguage.name}
-                </span>
-              )}
-              <span className="font-mono-tabular rounded-[6px] border border-white/[0.08] bg-[#111111] px-2.5 py-1 text-[#8f8f8f]">
-                {video.summary.compressionRatio}
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#a08672]/35 bg-[#a08672]/10 px-2.5 py-1 text-[#e6d7cb]">
+                <Globe className="h-3.5 w-3.5 text-[#a08672]" />
+                {outputLang.name} brief
+              </span>
+              <span className="rounded-[6px] border border-white/[0.08] bg-[#111111] px-2.5 py-1 text-[#8f8f8f]">
+                {video.is_generated_transcript
+                  ? `Auto captions (${video.transcript_language})`
+                  : `Captions (${video.transcript_language})`}
               </span>
             </div>
 
             <h1 className="mt-3.5 text-2xl leading-[1.2] text-[#f2f2f2] sm:text-3xl">
-              {video.title}
+              {mainTopics[0]
+                ? `Video Brief: ${mainTopics[0]}`
+                : `YouTube Video Brief (${video.video_id})`}
             </h1>
 
             <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-[#8f8f8f]">
-              <span className="font-medium text-[#d8d8d8]">
-                {video.channel}{" "}
-                <span className="font-normal text-[#737373]">
-                  {video.channelHandle}
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Eye className="h-3.5 w-3.5" />
-                {video.views}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5" />
-                {video.publishedAt}
-              </span>
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5" />
-                {video.summary.readingTime}
+                {video.duration} video · {summary?.reading_time || "1 min read"}
               </span>
             </div>
           </div>
@@ -114,7 +134,7 @@ export default function VideoInfoCard({ video, onCopyMarkdown }) {
           <div className="flex flex-wrap items-center gap-3 border-t border-white/[0.09] pt-4">
             <button
               type="button"
-              onClick={handleCopy}
+              onClick={handleCopyMarkdown}
               className="btn-taste inline-flex h-11 items-center gap-2 rounded-[8px] bg-[#a08672] px-4 text-[14px] font-medium text-[#111111] hover:bg-[#b29986]"
             >
               {copied ? (

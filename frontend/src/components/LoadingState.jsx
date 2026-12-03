@@ -1,56 +1,85 @@
 import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 
-const STEPS = [
-  "Fetching YouTube transcript",
-  "Extracting key takeaways",
-  "Writing structured summary",
-  "Building knowledge quiz",
+const PROGRESS_STEPS = [
+  {
+    title: "Searching",
+    detail: "Validating YouTube URL and extracting video ID",
+  },
+  {
+    title: "Extracting YouTube captions",
+    detail: "Retrieving transcript segments and preserving timestamps",
+  },
+  {
+    title: "Synthesizing summaries",
+    detail: "Writing Short English, Detailed English, and Tamil summaries",
+  },
+  {
+    title: "Generating study brief & 5 MCQs",
+    detail: "Extracting key points, main topics, concepts, and quiz questions",
+  },
 ];
 
-export default function LoadingState() {
+export default function LoadingState({ statusMessage }) {
   const [activeStep, setActiveStep] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveStep((prev) => (prev < STEPS.length - 1 ? prev + 1 : prev));
-    }, 430);
+    const stepTimer = setInterval(() => {
+      setActiveStep((prev) =>
+        prev < PROGRESS_STEPS.length - 1 ? prev + 1 : prev
+      );
+    }, 2400);
 
-    return () => clearInterval(interval);
+    const clockTimer = setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+
+    return () => {
+      clearInterval(stepTimer);
+      clearInterval(clockTimer);
+    };
   }, []);
 
+  const currentStep = PROGRESS_STEPS[activeStep];
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6" role="status" aria-live="polite">
       <div className="rounded-[20px] border border-white/[0.11] bg-[#1c1c1c] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:p-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <span className="font-mono-tabular text-[13px] font-medium text-[#a08672]">
-              Processing transcript
+              {statusMessage || currentStep.title}
             </span>
             <h3 className="mt-1 text-2xl text-[#f2f2f2]">
-              Preparing your video brief
+              Analyzing YouTube video
             </h3>
+            <p className="mt-1 text-[14px] text-[#8f8f8f]">
+              {currentStep.detail}
+            </p>
           </div>
-          <span className="font-mono-tabular text-[14px] text-[#8f8f8f]">
-            Step {activeStep + 1} of {STEPS.length}
-          </span>
+          <div className="font-mono-tabular shrink-0 rounded-[8px] border border-white/[0.1] bg-[#111111] px-3.5 py-2 text-[13px] text-[#d4d4d4]">
+            Step {activeStep + 1}/{PROGRESS_STEPS.length} · {elapsedSeconds}s
+          </div>
         </div>
 
-        {/* Clean linear progress track */}
+        {/* Linear progress bar */}
         <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-[#111111]">
           <div
-            className="h-full rounded-full bg-[#a08672] transition-all duration-300"
-            style={{ width: `${((activeStep + 1) / STEPS.length) * 100}%` }}
+            className="h-full rounded-full bg-[#a08672] transition-all duration-500"
+            style={{
+              width: `${((activeStep + 1) / PROGRESS_STEPS.length) * 100}%`,
+            }}
           />
         </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          {STEPS.map((step, index) => {
+          {PROGRESS_STEPS.map((step, index) => {
             const isDone = index < activeStep;
             const isCurrent = index === activeStep;
             return (
               <div
-                key={step}
+                key={step.title}
                 className={`flex items-center gap-3 rounded-[12px] border px-4 py-3 text-[14px] transition-colors duration-200 ${
                   isDone
                     ? "border-white/[0.14] bg-[#111111] text-[#f2f2f2]"
@@ -66,7 +95,7 @@ export default function LoadingState() {
                 ) : (
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4a4a4a]" />
                 )}
-                <span>{step}</span>
+                <span>{step.title}</span>
               </div>
             );
           })}

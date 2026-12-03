@@ -1,10 +1,11 @@
 import { Globe } from "lucide-react";
-import { SUPPORTED_LANGUAGES } from "../data/sampleData";
+import { SUPPORTED_LANGUAGES } from "../utils/youtube";
 
 export default function LanguageSelector({
   value = "en",
   onChange,
   compact = false,
+  disabled = false,
   label = "Output language",
 }) {
   return (
@@ -30,9 +31,10 @@ export default function LanguageSelector({
             <button
               key={lang.code}
               type="button"
+              disabled={disabled}
               onClick={() => onChange(lang.code)}
               aria-pressed={isSelected}
-              className={`inline-flex h-8.5 items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium transition-colors duration-150 ${
+              className={`inline-flex h-8.5 items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
                 isSelected
                   ? "bg-[#f2f2f2] text-[#111111]"
                   : "text-[#9c9c9c] hover:text-[#f2f2f2]"
